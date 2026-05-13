@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ИИ-Инженер — Контроль ремонтных работ</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #F5F4EF;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.08);
+    --border-strong: rgba(0,0,0,0.14);
+    --text: #1A1A1A;
+    --text-secondary: #5F5E5A;
+    --text-tertiary: #888780;
+    --brand: #E24B4A;
+    --brand-dark: #A32D2D;
+    --success-bg: #E1F5EE;
+    --success-text: #0F6E56;
+    --success-strong: #1D9E75;
+    --warning-bg: #FAEEDA;
+    --warning-text: #854F0B;
+    --warning-strong: #BA7517;
+    --danger-bg: #FCEBEB;
+    --danger-soft: #F7C1C1;
+    --danger-text: #791F1F;
+    --danger-strong: #E24B4A;
+    --info-bg: #E6F1FB;
+    --info-text: #0C447C;
+    --info-strong: #378ADD;
+    --neutral-bg: #F1EFE8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* Top bar */
+  .topbar {
+    height: 56px;
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--brand);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 20px;
+  }
+  .brand-name { font-size: 17px; font-weight: 500; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    background: transparent;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+  .btn-ghost:hover { background: var(--neutral-bg); }
+  .user-name { color: var(--text-secondary); padding: 0 6px; font-size: 13px; }
+
+  /* Main grid */
+  .app {
+    display: grid;
+    grid-template-columns: 240px 1fr 340px;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* Sidenav */
+  .sidenav {
+    background: var(--surface);
+    border-right: 0.5px solid var(--border);
+    padding: 20px 12px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+    margin-bottom: 2px;
+    transition: background 0.15s;
+  }
+  .nav-item:hover { background: var(--neutral-bg); }
+  .nav-item.active {
+    background: var(--danger-bg);
+    color: var(--brand-dark);
+    font-weight: 500;
+  }
+  .nav-item i { font-size: 18px; }
+  .nav-section-title {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 16px 12px 8px;
+    font-weight: 500;
+  }
+
+  /* Content */
+  .content {
+    padding: 24px 32px;
+    overflow-y: auto;
+  }
+  .content-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .content-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 500;
+  }
+  .content-title i { font-size: 22px; }
+  .content-actions { display: flex; gap: 8px; }
+
+  /* Object card */
+  .object-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 14px;
+  }
+  .object-label {
+    font-size: 11px; color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .object-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .object-title { font-size: 17px; font-weight: 500; line-height: 1.4; }
+
+  /* Pill */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .pill i { font-size: 13px; }
+  .pill-success { background: var(--success-bg); color: var(--success-text); }
+  .pill-warning { background: var(--warning-bg); color: var(--warning-text); }
+  .pill-danger { background: var(--danger-bg); color: var(--brand-dark); }
+  .pill-danger-strong { background: var(--danger-soft); color: var(--danger-text); }
+  .pill-info { background: var(--info-bg); color: var(--info-text); }
+  .pill-neutral { background: var(--neutral-bg); color: var(--text-secondary); }
+
+  /* Toolbar filters */
+  .filter-bar {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-chip:hover { background: var(--neutral-bg); }
+  .filter-chip.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .filter-chip i { font-size: 14px; }
+  .filter-count {
+    background: rgba(0,0,0,0.07);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .filter-chip.active .filter-count { background: rgba(255,255,255,0.18); }
+
+  /* Section */
+  .section {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    padding: 14px 18px;
+    transition: background 0.15s;
+  }
+  .section-head:hover { background: rgba(0,0,0,0.02); }
+  .section-head-left { display: flex; align-items: center; gap: 10px; }
+  .section-head .chev {
+    font-size: 16px;
+    color: var(--text-secondary);
+    transition: transform 0.25s;
+  }
+  .section.open .section-head .chev { transform: rotate(90deg); }
+  .section-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px;
+  }
+  .section-icon.facade { background: #FCEBEB; color: var(--brand-dark); }
+  .section-icon.roof { background: var(--info-bg); color: var(--info-text); }
+  .section-icon.eng { background: var(--warning-bg); color: var(--warning-text); }
+  .section-icon.basement { background: var(--neutral-bg); color: var(--text-secondary); }
+  .section-icon.entrance { background: var(--success-bg); color: var(--success-text); }
+  .section-icon.landscape { background: #E8F5E8; color: #2D6A2D; }
+  .section-title { font-size: 15px; font-weight: 500; }
+  .section-progress-inline {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .mini-progress {
+    width: 60px;
+    height: 4px;
+    background: var(--neutral-bg);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .mini-progress-fill { height: 100%; border-radius: 2px; }
+  .section-meta { display: flex; align-items: center; gap: 12px; }
+  .section-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+  }
+  .section.open .section-body {
+    max-height: 4000px;
+    transition: max-height 0.5s ease-in;
+  }
+  .section-body-inner { padding: 4px 18px 14px; }
+
+  /* Work item */
+  .work {
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .work:hover { border-color: var(--border-strong); }
+  .work-danger { border-color: var(--danger-soft); background: var(--danger-bg); }
+  .work-danger:hover { border-color: #ED9090; }
+  .work-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .work-head-left { display: flex; align-items: center; gap: 8px; }
+  .work-head .chev {
+    font-size: 14px;
+    color: var(--text-secondary);
+    transition: transform 0.25s;
+  }
+  .work.open .work-head .chev { transform: rotate(90deg); }
+  .work-title { font-size: 14px; font-weight: 500; }
+  .work-title-muted { color: var(--text-secondary); font-weight: 400; }
+  .work-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+  }
+  .work.open .work-body {
+    max-height: 1000px;
+    transition: max-height 0.4s ease-in;
+  }
+  .work-body-inner { padding: 0 14px 14px 36px; }
+  .work-meta {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .work-meta-danger { color: var(--danger-text); }
+  .work-meta strong { color: var(--text); font-weight: 500; }
+  .work-comment {
+    background: rgba(255,255,255,0.6);
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--danger-text);
+    line-height: 1.45;
+  }
+  .work-comment i { vertical-align: -2px; margin-right: 4px; }
+  .work-files {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .file-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 12px;
+    background: var(--neutral-bg);
+    border: 0.5px solid transparent;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text);
+  }
+  .file-chip:hover {
+    background: var(--surface);
+    border-color: var(--border-strong);
+  }
+  .file-chip.on-danger { background: var(--surface); border-color: var(--border); }
+  .file-chip.on-danger:hover { border-color: var(--danger-soft); }
+  .file-chip i { font-size: 16px; }
+  .file-chip.pdf i { color: var(--brand-dark); }
+  .file-chip.photo i { color: var(--info-strong); }
+  .file-chip .file-size {
+    color: var(--text-tertiary);
+    font-size: 11px;
+    margin-left: 2px;
+  }
+
+  .btn-small {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 12px;
+    font-size: 12px;
+    background: transparent;
+    border: 0.5px solid var(--border-strong);
+    border-radius: 8px;
+    color: var(--text);
+    transition: background 0.15s;
+  }
+  .btn-small:hover { background: var(--neutral-bg); }
+  .btn-small.primary {
+    background: var(--text); color: var(--surface); border-color: var(--text);
+  }
+  .btn-small.primary:hover { background: #000; }
+  .btn-small.danger {
+    background: var(--surface); color: var(--danger-text); border-color: var(--danger-soft);
+  }
+  .btn-small.danger:hover { background: var(--danger-bg); }
+  .btn-small.success {
+    background: var(--success-strong); color: var(--surface); border-color: var(--success-strong);
+  }
+  .btn-small.success:hover { background: #178062; }
+  .btn-small i { font-size: 14px; }
+
+  .work-actions {
+    display: flex; gap: 6px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 0.5px solid var(--border);
+  }
+  .work-danger .work-actions { border-top-color: var(--danger-soft); }
+
+  /* Right sidebar */
+  .rightbar {
+    background: var(--surface);
+    border-left: 0.5px solid var(--border);
+    padding: 24px 20px;
+    position: sticky;
+    top: 56px;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+  .rb-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .rb-title i { font-size: 18px; }
+  .progress-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px;
+    margin: 12px 0 6px;
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--warning-bg);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--warning-strong);
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .stat-tile {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--neutral-bg);
+  }
+  .stat-tile-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 2px; }
+  .stat-tile-value { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .stat-tile.success { background: var(--success-bg); }
+  .stat-tile.success .stat-tile-value { color: var(--success-text); }
+  .stat-tile.info { background: var(--info-bg); }
+  .stat-tile.info .stat-tile-value { color: var(--info-text); }
+  .stat-tile.warning { background: var(--warning-bg); }
+  .stat-tile.warning .stat-tile-value { color: var(--warning-text); }
+  .stat-tile.danger { background: var(--danger-bg); }
+  .stat-tile.danger .stat-tile-value { color: var(--danger-text); }
+
+  .rb-section-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 18px 0 10px;
+  }
+  .tree-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px;
+    margin-left: -8px;
+    margin-right: -8px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tree-item:hover { background: var(--neutral-bg); }
+  .tree-item.sub { padding-left: 26px; color: var(--text-secondary); font-size: 12.5px; }
+  .tree-item .folder-ico { font-size: 15px; color: var(--info-strong); }
+  .tree-item .file-ico { font-size: 13px; color: var(--text-tertiary); }
+  .tree-item .status-ico { margin-left: auto; font-size: 15px; }
+  .ico-success { color: var(--success-strong); }
+  .ico-warning { color: var(--warning-strong); }
+  .ico-danger { color: var(--danger-strong); }
+  .ico-info { color: var(--info-strong); }
+  .ico-neutral { color: var(--text-tertiary); }
+
+  .report-card {
+    margin-top: 20px;
+    padding: 12px 14px;
+    background: var(--neutral-bg);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .report-card:hover { background: #E8E6DE; }
+  .report-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .report-name { font-size: 13px; font-weight: 500; line-height: 1.4; }
+  .report-link {
+    margin-top: 8px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px;
+    color: var(--info-strong);
+  }
+  .report-link i { font-size: 14px; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(3px);
+    z-index: 100;
+    display: none;
+    align-items: flex-start; justify-content: center;
+    overflow-y: auto;
+    padding: 40px 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 820px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    overflow: hidden;
+    animation: modalIn 0.2s ease-out;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-head {
+    padding: 18px 22px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 14px;
+  }
+  .modal-head-left .modal-eyebrow {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-bottom: 4px;
+  }
+  .modal-head-left .modal-title { font-size: 18px; font-weight: 500; line-height: 1.3; }
+  .modal-close {
+    width: 32px; height: 32px;
+    border: none; background: transparent;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    color: var(--text-secondary);
+    transition: background 0.15s;
+  }
+  .modal-close:hover { background: var(--neutral-bg); color: var(--text); }
+  .modal-body { padding: 22px; }
+  .modal-foot {
+    padding: 14px 22px;
+    border-top: 0.5px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg);
+    gap: 8px;
+  }
+
+  /* Photo viewer */
+  .photo-viewer { display: flex; flex-direction: column; gap: 14px; }
+  .photo-main {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    background: var(--neutral-bg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .photo-main svg { width: 100%; height: 100%; display: block; }
+  .photo-nav {
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    color: white;
+    border: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .photo-nav:hover { background: rgba(0,0,0,0.75); }
+  .photo-nav.prev { left: 12px; }
+  .photo-nav.next { right: 12px; }
+  .photo-caption {
+    position: absolute;
+    bottom: 12px; left: 12px; right: 12px;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .photo-counter {
+    background: rgba(255,255,255,0.18);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .photo-thumbs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px;
+  }
+  .photo-thumb {
+    width: 78px; height: 60px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.15s;
+    background: var(--neutral-bg);
+  }
+  .photo-thumb svg { width: 100%; height: 100%; display: block; }
+  .photo-thumb.active { border-color: var(--text); }
+  .photo-thumb:hover { border-color: var(--border-strong); }
+
+  /* PDF viewer */
+  .pdf-doc {
+    background: var(--neutral-bg);
+    border-radius: 10px;
+    padding: 30px;
+    border: 0.5px solid var(--border);
+  }
+  .pdf-page {
+    background: white;
+    border-radius: 4px;
+    padding: 40px 50px;
+    min-height: 560px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    font-size: 12px;
+    line-height: 1.55;
+    color: #222;
+  }
+  .pdf-page h2 {
+    text-align: center;
+    font-size: 14px;
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .pdf-page h3 {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    margin: 0 0 24px;
+  }
+  .pdf-page .meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #444;
+    margin-bottom: 16px;
+  }
+  .pdf-page table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    margin-bottom: 18px;
+  }
+  .pdf-page table th,
+  .pdf-page table td {
+    border: 0.5px solid #999;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .pdf-page table th { background: #f5f5f5; font-weight: 500; }
+  .pdf-page .sign-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-top: 30px;
+  }
+  .pdf-page .sign-block { font-size: 11px; }
+  .pdf-page .sign-line {
+    border-bottom: 0.5px solid #222;
+    margin-bottom: 4px;
+    height: 18px;
+  }
+  .pdf-page .stamp {
+    display: inline-block;
+    border: 2px solid #154A8A;
+    color: #154A8A;
+    border-radius: 999px;
+    padding: 14px 22px;
+    font-size: 10px;
+    text-align: center;
+    line-height: 1.3;
+    transform: rotate(-8deg);
+    margin-top: 10px;
+    opacity: 0.75;
+    font-weight: 500;
+  }
+
+  /* Tabs */
+  .modal-tabs {
+    display: flex; gap: 4px;
+    border-bottom: 0.5px solid var(--border);
+    margin: -22px -22px 18px;
+    padding: 0 22px;
+  }
+  .modal-tab {
+    padding: 12px 14px;
+    border: none; background: transparent;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -0.5px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .modal-tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+  .modal-tab:hover:not(.active) { color: var(--text); }
+  .modal-pane { display: none; }
+  .modal-pane.active { display: block; }
+
+  /* Work detail modal */
+  .work-detail-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-bottom: 18px;
+  }
+  .detail-tile {
+    background: var(--neutral-bg);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .detail-tile-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+  .detail-tile-value { font-size: 14px; font-weight: 500; }
+  .timeline { margin-top: 4px; }
+  .timeline-item {
+    display: flex; gap: 12px;
+    padding-bottom: 14px;
+    position: relative;
+  }
+  .timeline-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 11px; top: 26px; bottom: 0;
+    width: 1px;
+    background: var(--border-strong);
+  }
+  .timeline-dot {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    color: white;
+  }
+  .timeline-dot.success { background: var(--success-strong); }
+  .timeline-dot.danger { background: var(--danger-strong); }
+  .timeline-dot.info { background: var(--info-strong); }
+  .timeline-dot.warning { background: var(--warning-strong); }
+  .timeline-content { font-size: 13px; flex: 1; }
+  .timeline-when { font-size: 11px; color: var(--text-tertiary); margin-bottom: 2px; }
+  .timeline-text strong { font-weight: 500; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--surface);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    z-index: 200;
+    display: flex; align-items: center; gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast i { font-size: 16px; }
+  .toast.success i { color: #6BE0BA; }
+  .toast.danger i { color: #F7C1C1; }
+
+  .empty-msg {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  .empty-msg i { display: block; font-size: 32px; color: var(--text-tertiary); margin-bottom: 8px; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+</style>
+</head>
+<body>
+
+<h2 class="sr-only">Интерактивная вкладка контроля ремонтных работ с раскрывающимися разделами, фото- и документ-просмотрщиками.</h2>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo"><i class="ti ti-building"></i></div>
+    <span class="brand-name">ИИ-Инженер</span>
+  </div>
+  <div class="topbar-right">
+    <button class="btn-ghost"><i class="ti ti-shield"></i>Админ-панель</button>
+    <span class="user-name">Евгений Палейкин</span>
+    <button class="btn-ghost"><i class="ti ti-logout"></i>Выйти</button>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- Left nav -->
+  <div class="sidenav">
+    <div class="nav-item"><i class="ti ti-folder"></i>1550/2026-МКД</div>
+    <div class="nav-item"><i class="ti ti-list"></i>Все объекты</div>
+
+    <div class="nav-section-title">Объект 1550/2026-МКД/1</div>
+    <div class="nav-item"><i class="ti ti-alert-triangle"></i>Ведомость дефектов</div>
+    <div class="nav-item"><i class="ti ti-tool"></i>Конструктивные решения</div>
+    <div class="nav-item"><i class="ti ti-map-pin"></i>Отметки на планах</div>
+    <div class="nav-item active"><i class="ti ti-tools"></i>Контроль работ</div>
+    <div class="nav-item"><i class="ti ti-clipboard-list"></i>Ведомость работ</div>
+    <div class="nav-item"><i class="ti ti-calculator"></i>Расчёт износа</div>
+    <div class="nav-item"><i class="ti ti-file-text"></i>Заключение</div>
+    <div class="nav-item"><i class="ti ti-chart-bar"></i>Аналитика</div>
+    <div class="nav-item"><i class="ti ti-table"></i>Сводные таблицы</div>
+  </div>
+
+  <!-- Center content -->
+  <div class="content">
+
+    <div class="content-header">
+      <div class="content-title">
+        <i class="ti ti-tools"></i>Контроль хода выполнения ремонтных работ
+      </div>
+      <div class="content-actions">
+        <button class="btn-ghost" id="btn-collapse-all"><i class="ti ti-arrows-minimize"></i>Свернуть всё</button>
+        <button class="btn-ghost" id="btn-expand-all"><i class="ti ti-arrows-maximize"></i>Развернуть всё</button>
+        <button class="btn-ghost" onclick="toast('Отчёт сформирован','ti-download')"><i class="ti ti-download"></i>Скачать отчёт</button>
+      </div>
+    </div>
+
+    <!-- Object card -->
+    <div class="object-card">
+      <div class="object-label">Объект 1</div>
+      <div class="object-row">
+        <div class="object-title">Капитальный ремонт МКД, г. Красноярск, ул. Ленина, д. 5</div>
+        <span class="pill pill-warning"><i class="ti ti-progress"></i>В работе · 62%</span>
+      </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar" id="filter-bar">
+      <button class="filter-chip active" data-filter="all">Все<span class="filter-count" id="cnt-all">22</span></button>
+      <button class="filter-chip" data-filter="done"><i class="ti ti-circle-check" style="color: var(--success-strong);"></i>Выполнено<span class="filter-count" id="cnt-done">13</span></button>
+      <button class="filter-chip" data-filter="review"><i class="ti ti-eye" style="color: var(--info-strong);"></i>На проверке<span class="filter-count" id="cnt-review">3</span></button>
+      <button class="filter-chip" data-filter="progress"><i class="ti ti-clock" style="color: var(--warning-strong);"></i>В работе<span class="filter-count" id="cnt-progress">3</span></button>
+      <button class="filter-chip" data-filter="remarks"><i class="ti ti-alert-triangle" style="color: var(--danger-strong);"></i>С замечаниями<span class="filter-count" id="cnt-remarks">3</span></button>
+      <button class="filter-chip" data-filter="not-started"><i class="ti ti-circle" style="color: var(--text-tertiary);"></i>Не начато<span class="filter-count" id="cnt-not-started">0</span></button>
+    </div>
+
+    <!-- Sections rendered by JS -->
+    <div id="sections-wrap"></div>
+
+  </div>
+
+  <!-- Right sidebar -->
+  <div class="rightbar">
+    <div class="rb-title"><i class="ti ti-gauge"></i>Ход выполнения</div>
+    <span class="pill pill-warning"><i class="ti ti-progress"></i>В работе</span>
+
+    <div class="progress-row">
+      <span style="color: var(--text-secondary);">Общий прогресс</span>
+      <span style="color: var(--warning-strong); font-weight: 500;" id="overall-pct">62%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="overall-fill" style="width: 62%;"></div></div>
+
+    <div class="stats-grid">
+      <div class="stat-tile success"><div class="stat-tile-label">Принято</div><div class="stat-tile-value" id="s-done">13</div></div>
+      <div class="stat-tile info"><div class="stat-tile-label">На проверке</div><div class="stat-tile-value" id="s-review">3</div></div>
+      <div class="stat-tile warning"><div class="stat-tile-label">В работе</div><div class="stat-tile-value" id="s-progress">3</div></div>
+      <div class="stat-tile danger"><div class="stat-tile-label">Замечания</div><div class="stat-tile-value" id="s-remarks">3</div></div>
+    </div>
+
+    <div style="font-size: 11px; color: var(--text-tertiary); margin-bottom: 4px;">Обновлено: 12.05.2026 в 16:30</div>
+
+    <div class="rb-section-title">Структура объекта</div>
+    <div id="tree-wrap"></div>
+
+    <div class="report-card" onclick="openPdfModal('interim_report')">
+      <div class="report-label">Промежуточный отчёт</div>
+      <div class="report-name">Акт о ходе работ № 4 от 08.05.2026 г.</div>
+      <div class="report-link"><i class="ti ti-download"></i>2.1 МБ · открыть</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div class="modal-head-left">
+        <div class="modal-eyebrow" id="modal-eyebrow"></div>
+        <div class="modal-title" id="modal-title"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()" aria-label="Закрыть"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><i class="ti ti-check"></i><span id="toast-text"></span></div>
+
+<script>
+  // ===== DATA =====
+  const SECTIONS = [
+    {
+      id: 'facade', title: '1. Фасад', icon: 'ti-building-skyscraper', iconCls: 'facade',
+      works: [
+        {
+          id: 'f-1', title: '1.1 Очистка кирпичной кладки от отслоений', status: 'done',
+          contractor: 'ООО «СтройРесурс»', completed: '02.05.2026', accepted: 'Иванов А.В., инженер технадзора',
+          files: [
+            { type: 'pdf',   doc: 'act_skrytyh_12',  name: 'Акт скрытых работ № 12.pdf', size: '1.2 МБ' },
+            { type: 'photo', doc: 'photos_1_1',     name: 'Фотофиксация', count: 8 },
+            { type: 'pdf',   doc: 'exec_scheme_1_1', name: 'Исполнительная схема.pdf', size: '640 КБ' },
+          ],
+          timeline: [
+            { type: 'info',    when: '20.04.2026', text: '<strong>Работа назначена.</strong> Подрядчик: ООО «СтройРесурс»' },
+            { type: 'warning', when: '24.04.2026', text: '<strong>Работа начата.</strong> Очистка восточного фасада' },
+            { type: 'info',    when: '02.05.2026', text: '<strong>Подана на приёмку.</strong> Приложены акт и фотофиксация' },
+            { type: 'success', when: '03.05.2026', text: '<strong>Принято.</strong> Замечаний нет (Иванов А.В.)' },
+          ],
+        },
+        {
+          id: 'f-2', title: '1.2 Расшивка и заделка трещин', status: 'remarks',
+          contractor: 'ООО «СтройРесурс»', dueDate: '15.05.2026',
+          comments: [
+            'Глубина заделки не соответствует ТЗ на участке 3-го этажа. Требуется переделка до 15.05.2026.',
+            'Не предоставлен сертификат на ремонтный состав. Запрошен у подрядчика.',
+          ],
+          files: [
+            { type: 'photo', doc: 'photos_1_2', name: 'Дефект 03.05', count: 4 },
+          ],
+          timeline: [
+            { type: 'info',    when: '28.04.2026', text: '<strong>Работа начата.</strong>' },
+            { type: 'warning', when: '03.05.2026', text: '<strong>Подана на приёмку.</strong>' },
+            { type: 'danger',  when: '03.05.2026', text: '<strong>Отправлено на доработку.</strong> 2 замечания' },
+          ],
+        },
+        {
+          id: 'f-3', title: '1.3 Грунтовка наружных стен', status: 'review',
+          contractor: 'ООО «СтройРесурс»', submitted: '07.05.2026', deadline: '10.05.2026',
+          files: [
+            { type: 'photo', doc: 'photos_1_3', name: 'Фотофиксация', count: 6 },
+            { type: 'pdf',   doc: 'act_skrytyh_13', name: 'Акт скрытых работ № 13.pdf', size: '980 КБ' },
+          ],
+          timeline: [
+            { type: 'info',    when: '04.05.2026', text: '<strong>Работа начата.</strong>' },
+            { type: 'warning', when: '07.05.2026', text: '<strong>Подана на приёмку.</strong> Ожидание инженера' },
+          ],
+        },
+        {
+          id: 'f-4', title: '1.4 Окрасочные работы фасада', status: 'not-started',
+          planned: '15.05.2026',
+        },
+      ],
+    },
+    {
+      id: 'roof', title: '2. Крыша', icon: 'ti-home-2', iconCls: 'roof',
+      works: [
+        { id: 'r-1', title: '2.1 Демонтаж старого кровельного покрытия', status: 'done',
+          contractor: 'ООО «КровляПлюс»', completed: '15.04.2026',
+          files: [
+            { type: 'pdf', doc: 'act_skrytyh_8', name: 'Акт скрытых работ № 8.pdf', size: '1.1 МБ' },
+            { type: 'photo', doc: 'photos_r1', name: 'Фотофиксация', count: 12 },
+          ],
+          timeline: [
+            { type: 'success', when: '15.04.2026', text: '<strong>Принято.</strong>' },
+          ],
+        },
+        { id: 'r-2', title: '2.2 Устройство пароизоляции и утеплителя', status: 'done',
+          contractor: 'ООО «КровляПлюс»', completed: '22.04.2026',
+          files: [
+            { type: 'pdf', doc: 'act_skrytyh_9', name: 'Акт скрытых работ № 9.pdf', size: '1.4 МБ' },
+            { type: 'photo', doc: 'photos_r2', name: 'Фотофиксация', count: 10 },
+          ],
+          timeline: [
+            { type: 'success', when: '22.04.2026', text: '<strong>Принято.</strong>' },
+          ],
+        },
+        { id: 'r-3', title: '2.3 Укладка нового покрытия', status: 'done',
+          contractor: 'ООО «КровляПлюс»', completed: '28.04.2026',
+          files: [
+            { type: 'pdf', doc: 'act_skrytyh_10', name: 'Акт скрытых работ № 10.pdf', size: '1.0 МБ' },
+            { type: 'pdf', doc: 'exec_scheme_r3', name: 'Исполнительная схема.pdf', size: '720 КБ' },
+            { type: 'photo', doc: 'photos_r3', name: 'Фотофиксация', count: 14 },
+          ],
+          timeline: [
+            { type: 'success', when: '28.04.2026', text: '<strong>Принято.</strong> Работы по разделу завершены' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'eng', title: '3. Инженерные системы (отопление, ВС, ВО)', icon: 'ti-droplet', iconCls: 'eng',
+      works: [
+        { id: 'e-1', title: '3.1 Демонтаж старой системы отопления', status: 'done', contractor: 'ООО «ТеплоСервис»', completed: '20.04.2026', files: [{ type: 'pdf', doc: 'act_eng_1', name: 'Акт демонтажа.pdf', size: '850 КБ' }], timeline: [{ type: 'success', when: '20.04.2026', text: '<strong>Принято.</strong>' }] },
+        { id: 'e-2', title: '3.2 Замена стояков ХВС и ГВС', status: 'done', contractor: 'ООО «ТеплоСервис»', completed: '03.05.2026', files: [{ type: 'pdf', doc: 'act_skrytyh_15', name: 'Акт скрытых работ № 15.pdf', size: '1.3 МБ' }, { type: 'photo', doc: 'photos_e2', name: 'Фотофиксация', count: 9 }], timeline: [{ type: 'success', when: '03.05.2026', text: '<strong>Принято.</strong>' }] },
+        { id: 'e-3', title: '3.3 Монтаж новой системы отопления', status: 'progress', contractor: 'ООО «ТеплоСервис»', dueDate: '20.05.2026', timeline: [{ type: 'info', when: '05.05.2026', text: '<strong>Работа начата.</strong>' }] },
+        { id: 'e-4', title: '3.4 Установка новых радиаторов', status: 'review', contractor: 'ООО «ТеплоСервис»', submitted: '10.05.2026', files: [{ type: 'photo', doc: 'photos_e4', name: 'Фотофиксация', count: 7 }], timeline: [{ type: 'warning', when: '10.05.2026', text: '<strong>Подана на приёмку.</strong>' }] },
+        { id: 'e-5', title: '3.5 Опрессовка системы', status: 'progress', contractor: 'ООО «ТеплоСервис»', dueDate: '22.05.2026', timeline: [{ type: 'info', when: '11.05.2026', text: '<strong>Работа начата.</strong>' }] },
+        { id: 'e-6', title: '3.6 Замена канализационных стояков', status: 'remarks', contractor: 'ООО «ТеплоСервис»', comments: ['Использованы трубы не той марки, что указана в проекте. Согласовать замену материала.'], files: [{ type: 'photo', doc: 'photos_e6', name: 'Замечания', count: 3 }], timeline: [{ type: 'danger', when: '09.05.2026', text: '<strong>Отправлено на доработку.</strong>' }] },
+      ],
+    },
+    {
+      id: 'basement', title: '4. Подвальные помещения', icon: 'ti-stack', iconCls: 'basement',
+      works: [
+        { id: 'b-1', title: '4.1 Гидроизоляция стен подвала', status: 'not-started', planned: '20.05.2026' },
+        { id: 'b-2', title: '4.2 Замена освещения', status: 'not-started', planned: '25.05.2026' },
+        { id: 'b-3', title: '4.3 Окрасочные работы', status: 'not-started', planned: '01.06.2026' },
+        { id: 'b-4', title: '4.4 Замена входных дверей', status: 'not-started', planned: '05.06.2026' },
+      ],
+    },
+    {
+      id: 'entrance', title: '5. Подъезды и МОП', icon: 'ti-stairs', iconCls: 'entrance',
+      works: [
+        { id: 's-1', title: '5.1 Демонтаж старой отделки стен', status: 'done', contractor: 'ИП Петров В.С.', completed: '10.04.2026', files: [{ type: 'photo', doc: 'photos_s1', name: 'Фотофиксация', count: 6 }], timeline: [{ type: 'success', when: '10.04.2026', text: '<strong>Принято.</strong>' }] },
+        { id: 's-2', title: '5.2 Штукатурка и шпаклёвка стен', status: 'done', contractor: 'ИП Петров В.С.', completed: '20.04.2026', files: [{ type: 'pdf', doc: 'act_skrytyh_17', name: 'Акт скрытых работ № 17.pdf', size: '1.1 МБ' }], timeline: [{ type: 'success', when: '20.04.2026', text: '<strong>Принято.</strong>' }] },
+        { id: 's-3', title: '5.3 Окрасочные работы', status: 'remarks', contractor: 'ИП Петров В.С.', comments: ['Неравномерный слой краски на 2-м этаже. Требуется перекраска.'], files: [{ type: 'photo', doc: 'photos_s3', name: 'Дефекты окраски', count: 4 }], timeline: [{ type: 'danger', when: '06.05.2026', text: '<strong>Отправлено на доработку.</strong>' }] },
+        { id: 's-4', title: '5.4 Замена почтовых ящиков', status: 'done', contractor: 'ИП Петров В.С.', completed: '25.04.2026', files: [{ type: 'photo', doc: 'photos_s4', name: 'Фотофиксация', count: 3 }], timeline: [{ type: 'success', when: '25.04.2026', text: '<strong>Принято.</strong>' }] },
+        { id: 's-5', title: '5.5 Установка нового освещения', status: 'review', contractor: 'ИП Петров В.С.', submitted: '08.05.2026', files: [{ type: 'photo', doc: 'photos_s5', name: 'Фотофиксация', count: 5 }], timeline: [{ type: 'warning', when: '08.05.2026', text: '<strong>Подана на приёмку.</strong>' }] },
+      ],
+    },
+    {
+      id: 'landscape', title: '6. Благоустройство придомовой территории', icon: 'ti-tree', iconCls: 'landscape',
+      works: [
+        { id: 'l-1', title: '6.1 Демонтаж старых покрытий', status: 'not-started', planned: '01.06.2026' },
+        { id: 'l-2', title: '6.2 Укладка асфальтового покрытия', status: 'not-started', planned: '10.06.2026' },
+        { id: 'l-3', title: '6.3 Установка малых архитектурных форм', status: 'not-started', planned: '20.06.2026' },
+      ],
+    },
+  ];
+
+  const STATUS_INFO = {
+    'done':        { label: 'Выполнено',     pill: 'pill-success',        icon: 'ti-circle-check',     dot: 'success', barColor: 'var(--success-strong)' },
+    'review':      { label: 'На проверке',   pill: 'pill-info',           icon: 'ti-eye',              dot: 'info',    barColor: 'var(--info-strong)' },
+    'progress':    { label: 'В работе',      pill: 'pill-warning',        icon: 'ti-clock',            dot: 'warning', barColor: 'var(--warning-strong)' },
+    'remarks':     { label: 'Замечания',     pill: 'pill-danger-strong',  icon: 'ti-alert-triangle',   dot: 'danger',  barColor: 'var(--danger-strong)' },
+    'not-started': { label: 'Не начато',     pill: 'pill-neutral',        icon: 'ti-circle',           dot: 'neutral', barColor: 'var(--text-tertiary)' },
+  };
+
+  let state = {
+    filter: 'all',
+    openSections: new Set(['facade']),
+    openWorks: new Set(),
+  };
+
+  // ===== HELPERS =====
+  function isWorkVisible(work) {
+    if (state.filter === 'all') return true;
+    return work.status === state.filter;
+  }
+
+  function getSectionStats(section) {
+    const total = section.works.length;
+    const stats = { done: 0, review: 0, progress: 0, remarks: 0, 'not-started': 0 };
+    section.works.forEach(w => stats[w.status]++);
+    const acceptedShare = total === 0 ? 0 : stats.done / total;
+    return { total, ...stats, acceptedShare };
+  }
+
+  function getSectionStatus(section) {
+    const s = getSectionStats(section);
+    if (s.remarks > 0) return 'remarks';
+    if (s.done === s.total) return 'done';
+    if (s.review > 0 || s.progress > 0) return 'progress';
+    return 'not-started';
+  }
+
+  function getCounts() {
+    const counts = { all: 0, done: 0, review: 0, progress: 0, remarks: 0, 'not-started': 0 };
+    SECTIONS.forEach(s => s.works.forEach(w => { counts.all++; counts[w.status]++; }));
+    return counts;
+  }
+
+  // ===== RENDER SECTIONS =====
+  function renderSections() {
+    const wrap = document.getElementById('sections-wrap');
+    wrap.innerHTML = '';
+
+    SECTIONS.forEach(section => {
+      const stats = getSectionStats(section);
+      const visibleWorks = section.works.filter(isWorkVisible);
+
+      // hide empty sections when filter is active
+      if (state.filter !== 'all' && visibleWorks.length === 0) return;
+
+      const overallStatus = getSectionStatus(section);
+      const overallInfo = STATUS_INFO[overallStatus];
+      const isOpen = state.openSections.has(section.id);
+
+      const sectionEl = document.createElement('div');
+      sectionEl.className = 'section' + (isOpen ? ' open' : '');
+      sectionEl.dataset.section = section.id;
+
+      const acceptedPct = Math.round(stats.acceptedShare * 100);
+      const overallLabel = stats.done === stats.total && stats.total > 0 ? 'Работы приняты' : overallInfo.label;
+
+      sectionEl.innerHTML = `
+        <div class="section-head" data-toggle-section="${section.id}">
+          <div class="section-head-left">
+            <i class="ti ti-chevron-right chev"></i>
+            <span class="section-icon ${section.iconCls}"><i class="ti ${section.icon}"></i></span>
+            <span class="section-title">${section.title}</span>
+          </div>
+          <div class="section-meta">
+            <div class="section-progress-inline">
+              <span>${stats.done}/${stats.total}</span>
+              <div class="mini-progress"><div class="mini-progress-fill" style="width:${acceptedPct}%; background:${overallInfo.barColor};"></div></div>
+            </div>
+            <span class="pill ${overallInfo.pill}"><i class="ti ${overallInfo.icon}"></i>${overallLabel}</span>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="section-body-inner">
+            ${visibleWorks.map(renderWork).join('')}
+            ${visibleWorks.length === 0 ? '<div class="empty-msg">Нет работ для отображения</div>' : ''}
+          </div>
+        </div>
+      `;
+      wrap.appendChild(sectionEl);
+    });
+
+    bindSectionEvents();
+  }
+
+  function renderWork(work) {
+    const info = STATUS_INFO[work.status];
+    const isOpen = state.openWorks.has(work.id);
+    const isDanger = work.status === 'remarks';
+
+    let meta = '';
+    if (work.status === 'done') {
+      meta = `<div class="work-meta">Подрядчик: <strong>${work.contractor}</strong> · Завершено: ${work.completed}${work.accepted ? ' · Принял: ' + work.accepted : ''}</div>`;
+    } else if (work.status === 'review') {
+      meta = `<div class="work-meta">Подрядчик: <strong>${work.contractor}</strong> · Подано на приёмку: ${work.submitted}${work.deadline ? ' · Срок: ' + work.deadline : ''}</div>`;
+    } else if (work.status === 'progress') {
+      meta = `<div class="work-meta">Подрядчик: <strong>${work.contractor}</strong> · Срок завершения: ${work.dueDate}</div>`;
+    } else if (work.status === 'remarks') {
+      meta = `<div class="work-meta">Подрядчик: <strong>${work.contractor}</strong>${work.dueDate ? ' · Доработка до: ' + work.dueDate : ''}</div>`;
+      if (work.comments) {
+        meta += work.comments.map(c => `<div class="work-comment"><i class="ti ti-message-circle"></i>${c}</div>`).join('');
+      }
+    } else if (work.status === 'not-started') {
+      meta = `<div class="work-meta" style="color: var(--text-tertiary);">Плановое начало: ${work.planned}</div>`;
+    }
+
+    let files = '';
+    if (work.files && work.files.length) {
+      files = `<div class="work-files">
+        ${work.files.map(f => {
+          if (f.type === 'pdf') {
+            return `<button class="file-chip pdf ${isDanger ? 'on-danger' : ''}" data-open-pdf="${f.doc}"><i class="ti ti-file-type-pdf"></i><span>${f.name}</span><span class="file-size">· ${f.size}</span></button>`;
+          } else {
+            return `<button class="file-chip photo ${isDanger ? 'on-danger' : ''}" data-open-photos="${f.doc}" data-photos-title="${f.name}"><i class="ti ti-photo"></i><span>${f.name}</span><span class="file-size">· ${f.count} фото</span></button>`;
+          }
+        }).join('')}
+      </div>`;
+    }
+
+    let actions = '';
+    if (work.status === 'review') {
+      actions = `<div class="work-actions">
+        <button class="btn-small success" data-work-action="accept" data-work-id="${work.id}"><i class="ti ti-check"></i>Принять работу</button>
+        <button class="btn-small danger" data-work-action="reject" data-work-id="${work.id}"><i class="ti ti-arrow-back-up"></i>На доработку</button>
+        <button class="btn-small" data-work-action="detail" data-work-id="${work.id}"><i class="ti ti-list-details"></i>Подробнее</button>
+      </div>`;
+    } else if (work.status === 'remarks') {
+      actions = `<div class="work-actions">
+        <button class="btn-small primary" data-work-action="recheck" data-work-id="${work.id}"><i class="ti ti-refresh"></i>Запросить повторную проверку</button>
+        <button class="btn-small" data-work-action="detail" data-work-id="${work.id}"><i class="ti ti-list-details"></i>История</button>
+      </div>`;
+    } else if (work.status === 'done') {
+      actions = `<div class="work-actions">
+        <button class="btn-small" data-work-action="detail" data-work-id="${work.id}"><i class="ti ti-list-details"></i>История работы</button>
+      </div>`;
+    } else if (work.status === 'progress') {
+      actions = `<div class="work-actions">
+        <button class="btn-small primary" data-work-action="submit-review" data-work-id="${work.id}"><i class="ti ti-send"></i>Сдать на проверку</button>
+        <button class="btn-small" data-work-action="detail" data-work-id="${work.id}"><i class="ti ti-list-details"></i>Детали</button>
+      </div>`;
+    } else if (work.status === 'not-started') {
+      actions = `<div class="work-actions">
+        <button class="btn-small primary" data-work-action="start" data-work-id="${work.id}"><i class="ti ti-player-play"></i>Начать работу</button>
+      </div>`;
+    }
+
+    return `
+      <div class="work ${isDanger ? 'work-danger' : ''} ${isOpen ? 'open' : ''}" data-work="${work.id}">
+        <div class="work-head" data-toggle-work="${work.id}">
+          <div class="work-head-left">
+            <i class="ti ti-chevron-right chev"></i>
+            <span class="work-title ${work.status === 'not-started' ? 'work-title-muted' : ''}">${work.title}</span>
+          </div>
+          <span class="pill ${info.pill}"><i class="ti ${info.icon}"></i>${info.label}${work.status === 'remarks' && work.comments ? ': ' + work.comments.length : ''}</span>
+        </div>
+        <div class="work-body">
+          <div class="work-body-inner">
+            ${meta}
+            ${files}
+            ${actions}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== TREE (right sidebar) =====
+  function renderTree() {
+    const wrap = document.getElementById('tree-wrap');
+    let html = '';
+    SECTIONS.forEach(section => {
+      const stats = getSectionStats(section);
+      const overall = getSectionStatus(section);
+      const overallInfo = STATUS_INFO[overall];
+      html += `<div class="tree-item" data-tree-section="${section.id}"><i class="ti ti-folder folder-ico"></i>${section.title.replace(/^\d+\.\s*/, '')}<i class="ti ${overallInfo.icon} status-ico ico-${overallInfo.dot}"></i></div>`;
+      if (state.openSections.has(section.id)) {
+        section.works.forEach(work => {
+          const info = STATUS_INFO[work.status];
+          const short = work.title.replace(/^\d+\.\d+\s*/, '');
+          html += `<div class="tree-item sub" data-tree-work="${work.id}" data-tree-section="${section.id}"><i class="ti ti-file file-ico"></i>${work.title.match(/^\d+\.\d+/)?.[0] || ''} ${short.length > 22 ? short.slice(0, 22) + '…' : short}<i class="ti ${info.icon} status-ico ico-${info.dot}"></i></div>`;
+        });
+      }
+    });
+    wrap.innerHTML = html;
+
+    wrap.querySelectorAll('[data-tree-section]').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.treeSection;
+        const wid = el.dataset.treeWork;
+        if (wid) {
+          state.openSections.add(id);
+          state.openWorks.add(wid);
+        } else {
+          if (state.openSections.has(id)) state.openSections.delete(id);
+          else state.openSections.add(id);
+        }
+        renderAll();
+        if (wid) {
+          setTimeout(() => {
+            const el2 = document.querySelector(`[data-work="${wid}"]`);
+            if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+        }
+      });
+    });
+  }
+
+  // ===== UPDATE STATS =====
+  function updateStats() {
+    const counts = getCounts();
+    document.getElementById('cnt-all').textContent = counts.all;
+    document.getElementById('cnt-done').textContent = counts.done;
+    document.getElementById('cnt-review').textContent = counts.review;
+    document.getElementById('cnt-progress').textContent = counts.progress;
+    document.getElementById('cnt-remarks').textContent = counts.remarks;
+    document.getElementById('cnt-not-started').textContent = counts['not-started'];
+
+    document.getElementById('s-done').textContent = counts.done;
+    document.getElementById('s-review').textContent = counts.review;
+    document.getElementById('s-progress').textContent = counts.progress;
+    document.getElementById('s-remarks').textContent = counts.remarks;
+
+    // overall progress = done / (total - not-started)
+    const denom = counts.all - counts['not-started'];
+    const pct = denom === 0 ? 0 : Math.round((counts.done / counts.all) * 100);
+    document.getElementById('overall-pct').textContent = pct + '%';
+    document.getElementById('overall-fill').style.width = pct + '%';
+  }
+
+  // ===== EVENT BINDING =====
+  function bindSectionEvents() {
+    document.querySelectorAll('[data-toggle-section]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        const id = el.dataset.toggleSection;
+        if (state.openSections.has(id)) state.openSections.delete(id);
+        else state.openSections.add(id);
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-work]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = el.dataset.toggleWork;
+        if (state.openWorks.has(id)) state.openWorks.delete(id);
+        else state.openWorks.add(id);
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('[data-open-pdf]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPdfModal(el.dataset.openPdf);
+      });
+    });
+
+    document.querySelectorAll('[data-open-photos]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPhotosModal(el.dataset.openPhotos, el.dataset.photosTitle);
+      });
+    });
+
+    document.querySelectorAll('[data-work-action]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleWorkAction(el.dataset.workAction, el.dataset.workId);
+      });
+    });
+  }
+
+  function renderAll() {
+    renderSections();
+    renderTree();
+    updateStats();
+  }
+
+  // ===== WORK ACTIONS =====
+  function handleWorkAction(action, workId) {
+    let work, sectionId;
+    SECTIONS.forEach(s => s.works.forEach(w => { if (w.id === workId) { work = w; sectionId = s.id; }}));
+    if (!work) return;
+
+    switch (action) {
+      case 'accept':
+        work.status = 'done';
+        work.completed = new Date().toLocaleDateString('ru-RU');
+        work.accepted = 'Иванов А.В., инженер технадзора';
+        work.timeline = (work.timeline || []).concat({ type: 'success', when: work.completed, text: '<strong>Принято.</strong> Замечаний нет' });
+        toast(`Работа «${work.title}» принята`, 'ti-check', 'success');
+        renderAll();
+        break;
+      case 'reject':
+        work.status = 'remarks';
+        work.comments = work.comments || ['Возвращено на доработку инженером технадзора.'];
+        work.timeline = (work.timeline || []).concat({ type: 'danger', when: new Date().toLocaleDateString('ru-RU'), text: '<strong>Отправлено на доработку.</strong>' });
+        toast(`Работа отправлена на доработку`, 'ti-arrow-back-up', 'danger');
+        renderAll();
+        break;
+      case 'recheck':
+        work.status = 'review';
+        work.submitted = new Date().toLocaleDateString('ru-RU');
+        work.timeline = (work.timeline || []).concat({ type: 'warning', when: work.submitted, text: '<strong>Запрошена повторная проверка.</strong>' });
+        delete work.comments;
+        toast(`Запрос на повторную проверку отправлен`, 'ti-refresh');
+        renderAll();
+        break;
+      case 'submit-review':
+        work.status = 'review';
+        work.submitted = new Date().toLocaleDateString('ru-RU');
+        work.timeline = (work.timeline || []).concat({ type: 'warning', when: work.submitted, text: '<strong>Подана на приёмку.</strong>' });
+        toast(`Работа сдана на проверку`, 'ti-send');
+        renderAll();
+        break;
+      case 'start':
+        work.status = 'progress';
+        work.contractor = work.contractor || 'ООО «СтройРесурс»';
+        work.dueDate = work.planned;
+        work.timeline = [{ type: 'info', when: new Date().toLocaleDateString('ru-RU'), text: '<strong>Работа начата.</strong>' }];
+        toast(`Работа запущена`, 'ti-player-play');
+        renderAll();
+        break;
+      case 'detail':
+        openWorkDetailModal(work, sectionId);
+        break;
+    }
+  }
+
+  // ===== MODALS =====
+  function openModal({ eyebrow, title, body, foot }) {
+    document.getElementById('modal-eyebrow').textContent = eyebrow || '';
+    document.getElementById('modal-eyebrow').style.display = eyebrow ? 'block' : 'none';
+    document.getElementById('modal-title').textContent = title || '';
+    document.getElementById('modal-body').innerHTML = body || '';
+    document.getElementById('modal-foot').innerHTML = foot || '';
+    document.getElementById('modal-overlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('modal-overlay').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-overlay') closeModal();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  // ===== PDF MODAL =====
+  const PDF_DOCS = {
+    'act_skrytyh_12': { title: 'Акт скрытых работ № 12', subtitle: 'Очистка кирпичной кладки от отслоений', date: '02.05.2026', contractor: 'ООО «СтройРесурс»', items: [
+      { name: 'Очистка отслоившейся кирпичной кладки восточного фасада', unit: 'м²', qty: '124,5' },
+      { name: 'Удаление загрязнений механическим способом', unit: 'м²', qty: '124,5' },
+      { name: 'Обеспыливание поверхности', unit: 'м²', qty: '124,5' },
+    ]},
+    'act_skrytyh_13': { title: 'Акт скрытых работ № 13', subtitle: 'Грунтовка наружных стен', date: '07.05.2026', contractor: 'ООО «СтройРесурс»', items: [
+      { name: 'Грунтование поверхности составом глубокого проникновения', unit: 'м²', qty: '486,0' },
+      { name: 'Расход материала: 0,25 кг/м²', unit: 'кг', qty: '121,5' },
+    ]},
+    'exec_scheme_1_1': { title: 'Исполнительная схема', subtitle: 'Очистка кирпичной кладки фасада', date: '02.05.2026', contractor: 'ООО «СтройРесурс»', items: [
+      { name: 'Восточный фасад: участки А1, А2, А3 — очистка выполнена', unit: '—', qty: '—' },
+      { name: 'Восточный фасад: участок А4 — без отслоений', unit: '—', qty: '—' },
+    ]},
+    'act_skrytyh_8':  { title: 'Акт скрытых работ № 8', subtitle: 'Демонтаж старого кровельного покрытия', date: '15.04.2026', contractor: 'ООО «КровляПлюс»', items: [{ name: 'Демонтаж рулонного покрытия', unit: 'м²', qty: '380,0' }] },
+    'act_skrytyh_9':  { title: 'Акт скрытых работ № 9', subtitle: 'Устройство пароизоляции и утеплителя', date: '22.04.2026', contractor: 'ООО «КровляПлюс»', items: [{ name: 'Укладка пароизоляции', unit: 'м²', qty: '380,0' }, { name: 'Укладка минераловатного утеплителя 150 мм', unit: 'м²', qty: '380,0' }] },
+    'act_skrytyh_10': { title: 'Акт скрытых работ № 10', subtitle: 'Укладка нового покрытия кровли', date: '28.04.2026', contractor: 'ООО «КровляПлюс»', items: [{ name: 'Устройство наплавляемого покрытия в 2 слоя', unit: 'м²', qty: '380,0' }] },
+    'exec_scheme_r3': { title: 'Исполнительная схема кровли', subtitle: 'Укладка нового покрытия', date: '28.04.2026', contractor: 'ООО «КровляПлюс»', items: [{ name: 'Уклоны выдержаны согласно проекту', unit: '—', qty: '—' }] },
+    'act_eng_1':      { title: 'Акт демонтажа', subtitle: 'Демонтаж старой системы отопления', date: '20.04.2026', contractor: 'ООО «ТеплоСервис»', items: [{ name: 'Демонтаж радиаторов', unit: 'шт', qty: '48' }, { name: 'Демонтаж трубопроводов', unit: 'м.п.', qty: '320' }] },
+    'act_skrytyh_15': { title: 'Акт скрытых работ № 15', subtitle: 'Замена стояков ХВС и ГВС', date: '03.05.2026', contractor: 'ООО «ТеплоСервис»', items: [{ name: 'Монтаж стояков ХВС из ПП труб Ø32', unit: 'м.п.', qty: '160' }, { name: 'Монтаж стояков ГВС из ПП труб Ø32', unit: 'м.п.', qty: '160' }] },
+    'act_skrytyh_17': { title: 'Акт скрытых работ № 17', subtitle: 'Штукатурка и шпаклёвка стен подъездов', date: '20.04.2026', contractor: 'ИП Петров В.С.', items: [{ name: 'Оштукатуривание стен', unit: 'м²', qty: '420,0' }, { name: 'Шпаклевание под окраску', unit: 'м²', qty: '420,0' }] },
+    'interim_report': { title: 'Акт о ходе работ № 4', subtitle: 'Промежуточный отчёт', date: '08.05.2026', contractor: 'ИИ-Инженер', items: [
+      { name: 'Раздел 1. Фасад — 1 из 4 работ принято', unit: '%', qty: '25' },
+      { name: 'Раздел 2. Крыша — 3 из 3 работ приняты', unit: '%', qty: '100' },
+      { name: 'Раздел 3. Инж. системы — 2 из 6 работ принято', unit: '%', qty: '33' },
+      { name: 'Раздел 5. Подъезды — 3 из 5 работ принято', unit: '%', qty: '60' },
+    ]},
+  };
+
+  function openPdfModal(docId) {
+    const d = PDF_DOCS[docId];
+    if (!d) return;
+
+    const body = `
+      <div class="pdf-doc">
+        <div class="pdf-page">
+          <h2>${d.title}</h2>
+          <h3>${d.subtitle}</h3>
+          <div class="meta">
+            <div>г. Красноярск, ул. Ленина, д. 5</div>
+            <div>${d.date}</div>
+          </div>
+          <p style="margin: 0 0 12px;">Настоящий акт составлен о том, что подрядной организацией <strong>${d.contractor}</strong> выполнены следующие работы:</p>
+          <table>
+            <thead><tr><th style="width:50px">№</th><th>Наименование работ</th><th style="width:60px">Ед.</th><th style="width:80px">Объём</th></tr></thead>
+            <tbody>${d.items.map((it, i) => `<tr><td>${i+1}</td><td>${it.name}</td><td>${it.unit}</td><td>${it.qty}</td></tr>`).join('')}</tbody>
+          </table>
+          <p style="margin: 16px 0 12px;">Работы выполнены в соответствии с проектной документацией. Качество соответствует требованиям нормативно-технической документации.</p>
+          <p style="margin: 0 0 24px;">Разрешается выполнение последующих работ.</p>
+          <div class="sign-row">
+            <div class="sign-block">
+              <div>Представитель подрядчика:</div>
+              <div class="sign-line"></div>
+              <div>Иванов И.И. / прораб</div>
+            </div>
+            <div class="sign-block">
+              <div>Инженер технадзора:</div>
+              <div class="sign-line"></div>
+              <div>Палейкин Е.В.</div>
+              <div class="stamp">ИИ-ИНЖЕНЕР<br>ТЕХНАДЗОР<br>${d.date}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    const foot = `
+      <button class="btn-small" onclick="closeModal()">Закрыть</button>
+      <div style="display:flex; gap: 8px;">
+        <button class="btn-small" onclick="toast('Документ отправлен на печать','ti-printer')"><i class="ti ti-printer"></i>Печать</button>
+        <button class="btn-small primary" onclick="toast('Скачивание PDF...','ti-download')"><i class="ti ti-download"></i>Скачать PDF</button>
+      </div>
+    `;
+    openModal({ eyebrow: 'Документ', title: d.title, body, foot });
+  }
+
+  // ===== PHOTO MODAL =====
+  // Generate "fake photos" via SVG patterns so they look real-ish
+  function generatePhotoSvg(seed, label, isDanger) {
+    const colors = isDanger
+      ? ['#8B4513', '#A0522D', '#6B3410', '#5A2C0E', '#7A3D1A']
+      : ['#C9A063', '#B8915A', '#D4B179', '#A87C4F', '#BC9460'];
+    const base = colors[seed % colors.length];
+    const c2 = colors[(seed + 1) % colors.length];
+    const c3 = colors[(seed + 2) % colors.length];
+
+    // Random-ish brick pattern + texture
+    return `
+      <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sky-${seed}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#D7DDE4"/>
+            <stop offset="100%" stop-color="#9FA9B5"/>
+          </linearGradient>
+          <pattern id="brick-${seed}" x="0" y="0" width="60" height="28" patternUnits="userSpaceOnUse">
+            <rect width="60" height="28" fill="${base}"/>
+            <rect x="0" y="0" width="29" height="13" fill="${c2}" opacity="0.65"/>
+            <rect x="31" y="0" width="29" height="13" fill="${c3}" opacity="0.45"/>
+            <rect x="-15" y="15" width="29" height="13" fill="${c2}" opacity="0.55"/>
+            <rect x="16" y="15" width="29" height="13" fill="${c3}" opacity="0.5"/>
+            <rect x="46" y="15" width="29" height="13" fill="${c2}" opacity="0.6"/>
+            <line x1="0" y1="14" x2="60" y2="14" stroke="#5a3920" stroke-width="0.7" opacity="0.45"/>
+            <line x1="30" y1="0" x2="30" y2="13" stroke="#5a3920" stroke-width="0.7" opacity="0.45"/>
+            <line x1="15" y1="14" x2="15" y2="28" stroke="#5a3920" stroke-width="0.7" opacity="0.45"/>
+            <line x1="45" y1="14" x2="45" y2="28" stroke="#5a3920" stroke-width="0.7" opacity="0.45"/>
+          </pattern>
+        </defs>
+        <rect width="800" height="120" fill="url(#sky-${seed})"/>
+        <rect y="120" width="800" height="380" fill="url(#brick-${seed})"/>
+        ${isDanger ? `
+          <ellipse cx="${280 + (seed * 60) % 200}" cy="${260 + (seed * 30) % 150}" rx="${90 + seed * 4}" ry="${50 + seed * 3}" fill="#2A1408" opacity="0.55"/>
+          <ellipse cx="${300 + (seed * 60) % 200}" cy="${280 + (seed * 30) % 150}" rx="${60 + seed * 3}" ry="${30 + seed * 2}" fill="#3A1F12" opacity="0.7"/>
+          <circle cx="${450 + (seed * 40) % 100}" cy="${340 + (seed * 20) % 80}" r="${25 + seed * 2}" fill="#1A0A04" opacity="0.5"/>
+          <path d="M ${100 + seed * 20} ${300 + seed * 5} Q ${300 + seed * 10} ${280 + seed * 8}, ${500 + seed * 15} ${320 + seed * 5} T ${750} ${340 + seed * 4}" stroke="#1A0A04" stroke-width="${2 + seed % 3}" fill="none" opacity="0.7"/>
+          <text x="20" y="38" font-family="monospace" font-size="14" fill="#fff" stroke="#000" stroke-width="0.5">DSC_03${seed}5.jpg · 03.05.2026 12:${(seed*7)%60 < 10 ? '0' : ''}${(seed*7)%60} · 56.0153° N, 92.8932° E</text>
+        ` : `
+          <text x="20" y="38" font-family="monospace" font-size="14" fill="#fff" stroke="#000" stroke-width="0.5">DSC_05${seed}1.jpg · 02.05.2026 14:${(seed*5)%60 < 10 ? '0' : ''}${(seed*5)%60} · 56.0153° N, 92.8932° E</text>
+        `}
+        <rect x="660" y="450" width="120" height="36" fill="rgba(0,0,0,0.6)" rx="4"/>
+        <text x="720" y="473" text-anchor="middle" font-family="monospace" font-size="14" fill="#fff">${label}</text>
+      </svg>
+    `;
+  }
+
+  const PHOTO_SETS = {
+    'photos_1_1': { count: 8, danger: false, descs: ['Восточный фасад до начала работ', 'Очистка верхнего яруса', 'Очистка среднего яруса', 'Очистка нижнего яруса', 'Контроль качества — участок А1', 'Контроль качества — участок А2', 'Контроль качества — участок А3', 'Общий вид после очистки'] },
+    'photos_1_2': { count: 4, danger: true,  descs: ['Замечание: глубина заделки трещин', 'Дефект на участке 3 этажа', 'Несоответствие ТЗ — крупный план', 'Общий вид участка с замечаниями'] },
+    'photos_1_3': { count: 6, danger: false, descs: ['Подготовка поверхности', 'Грунтование нижний ярус', 'Грунтование средний ярус', 'Грунтование верхний ярус', 'Контроль расхода материала', 'Готовая поверхность'] },
+    'photos_r1':  { count: 12, danger: false, descs: Array.from({length:12}, (_,i)=>'Демонтаж кровли — этап ' + (i+1)) },
+    'photos_r2':  { count: 10, danger: false, descs: Array.from({length:10}, (_,i)=>'Утеплитель и пароизоляция — этап ' + (i+1)) },
+    'photos_r3':  { count: 14, danger: false, descs: Array.from({length:14}, (_,i)=>'Укладка нового покрытия — этап ' + (i+1)) },
+    'photos_e2':  { count: 9, danger: false, descs: Array.from({length:9}, (_,i)=>'Замена стояков — фото ' + (i+1)) },
+    'photos_e4':  { count: 7, danger: false, descs: Array.from({length:7}, (_,i)=>'Установка радиаторов — фото ' + (i+1)) },
+    'photos_e6':  { count: 3, danger: true,  descs: ['Использованные материалы — не соответствуют проекту', 'Маркировка труб — крупный план', 'Общий вид смонтированного участка'] },
+    'photos_s1':  { count: 6, danger: false, descs: Array.from({length:6}, (_,i)=>'Демонтаж старой отделки — фото ' + (i+1)) },
+    'photos_s3':  { count: 4, danger: true,  descs: ['Неравномерный слой краски — общий вид', 'Дефект на 2 этаже — фото 1', 'Дефект на 2 этаже — фото 2', 'Сравнение с эталонной поверхностью'] },
+    'photos_s4':  { count: 3, danger: false, descs: ['Старые ящики до замены', 'Установка новых ящиков', 'Готовая зона с почтовыми ящиками'] },
+    'photos_s5':  { count: 5, danger: false, descs: Array.from({length:5}, (_,i)=>'Установка освещения — фото ' + (i+1)) },
+  };
+
+  let photoState = { set: null, index: 0 };
+
+  function openPhotosModal(setId, title) {
+    const set = PHOTO_SETS[setId];
+    if (!set) return;
+    photoState.set = setId;
+    photoState.index = 0;
+
+    const body = `
+      <div class="photo-viewer">
+        <div class="photo-main">
+          <div id="photo-main-img"></div>
+          <button class="photo-nav prev" onclick="navPhoto(-1)" aria-label="Назад"><i class="ti ti-chevron-left"></i></button>
+          <button class="photo-nav next" onclick="navPhoto(1)" aria-label="Вперёд"><i class="ti ti-chevron-right"></i></button>
+          <div class="photo-caption">
+            <span id="photo-desc"></span>
+            <span class="photo-counter" id="photo-counter"></span>
+          </div>
+        </div>
+        <div class="photo-thumbs" id="photo-thumbs"></div>
+      </div>
+    `;
+    const foot = `
+      <button class="btn-small" onclick="closeModal()">Закрыть</button>
+      <div style="display:flex; gap: 8px;">
+        <button class="btn-small" onclick="toast('Сохранение фото на устройство','ti-device-floppy')"><i class="ti ti-device-floppy"></i>Сохранить</button>
+        <button class="btn-small primary" onclick="toast('Архив скачивается','ti-archive')"><i class="ti ti-download"></i>Скачать все (${set.count})</button>
+      </div>
+    `;
+    openModal({ eyebrow: `Фотофиксация · ${set.count} фото`, title: title || 'Фотографии', body, foot });
+    renderPhoto();
+  }
+
+  function renderPhoto() {
+    const set = PHOTO_SETS[photoState.set];
+    if (!set) return;
+    document.getElementById('photo-main-img').innerHTML = generatePhotoSvg(photoState.index, photoState.index + 1 + '/' + set.count, set.danger);
+    document.getElementById('photo-desc').textContent = set.descs[photoState.index] || '';
+    document.getElementById('photo-counter').textContent = (photoState.index + 1) + ' из ' + set.count;
+    const thumbs = document.getElementById('photo-thumbs');
+    thumbs.innerHTML = '';
+    for (let i = 0; i < set.count; i++) {
+      const div = document.createElement('div');
+      div.className = 'photo-thumb' + (i === photoState.index ? ' active' : '');
+      div.innerHTML = generatePhotoSvg(i, '', set.danger);
+      div.addEventListener('click', () => { photoState.index = i; renderPhoto(); });
+      thumbs.appendChild(div);
+    }
+  }
+
+  window.navPhoto = function(dir) {
+    const set = PHOTO_SETS[photoState.set];
+    if (!set) return;
+    photoState.index = (photoState.index + dir + set.count) % set.count;
+    renderPhoto();
+  };
+
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('modal-overlay').classList.contains('open') && photoState.set) {
+      if (e.key === 'ArrowLeft') navPhoto(-1);
+      if (e.key === 'ArrowRight') navPhoto(1);
+    }
+  });
+
+  // ===== WORK DETAIL MODAL =====
+  function openWorkDetailModal(work, sectionId) {
+    const info = STATUS_INFO[work.status];
+    const tl = (work.timeline || []).map(t => `
+      <div class="timeline-item">
+        <div class="timeline-dot ${t.type}"><i class="ti ti-${t.type === 'success' ? 'check' : t.type === 'danger' ? 'x' : t.type === 'warning' ? 'eye' : 'point'}" style="font-size: 12px;"></i></div>
+        <div class="timeline-content">
+          <div class="timeline-when">${t.when}</div>
+          <div class="timeline-text">${t.text}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const body = `
+      <div class="work-detail-grid">
+        <div class="detail-tile"><div class="detail-tile-label">Статус</div><div class="detail-tile-value"><span class="pill ${info.pill}"><i class="ti ${info.icon}"></i>${info.label}</span></div></div>
+        <div class="detail-tile"><div class="detail-tile-label">Подрядчик</div><div class="detail-tile-value" style="font-size:13px;">${work.contractor || '—'}</div></div>
+        <div class="detail-tile"><div class="detail-tile-label">${work.status === 'done' ? 'Завершено' : work.status === 'review' ? 'Сдано' : work.status === 'remarks' ? 'Доработка до' : work.status === 'progress' ? 'Срок' : 'Плановое начало'}</div><div class="detail-tile-value" style="font-size:13px;">${work.completed || work.submitted || work.dueDate || work.planned || '—'}</div></div>
+      </div>
+
+      ${work.comments ? `<div style="margin-bottom: 16px;"><h4 style="font-size: 13px; font-weight: 500; margin: 0 0 8px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Замечания</h4>${work.comments.map(c => `<div class="work-comment" style="background: var(--danger-bg);"><i class="ti ti-message-circle"></i>${c}</div>`).join('')}</div>` : ''}
+
+      <h4 style="font-size: 13px; font-weight: 500; margin: 0 0 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">История работы</h4>
+      <div class="timeline">${tl || '<div class="empty-msg">История пуста</div>'}</div>
+    `;
+
+    let footActions = '';
+    if (work.status === 'review') {
+      footActions = `<button class="btn-small success" onclick="handleWorkAction('accept', '${work.id}'); closeModal();"><i class="ti ti-check"></i>Принять</button>
+                     <button class="btn-small danger" onclick="handleWorkAction('reject', '${work.id}'); closeModal();"><i class="ti ti-arrow-back-up"></i>На доработку</button>`;
+    } else if (work.status === 'remarks') {
+      footActions = `<button class="btn-small primary" onclick="handleWorkAction('recheck', '${work.id}'); closeModal();"><i class="ti ti-refresh"></i>Запросить повторную проверку</button>`;
+    } else if (work.status === 'progress') {
+      footActions = `<button class="btn-small primary" onclick="handleWorkAction('submit-review', '${work.id}'); closeModal();"><i class="ti ti-send"></i>Сдать на проверку</button>`;
+    } else if (work.status === 'not-started') {
+      footActions = `<button class="btn-small primary" onclick="handleWorkAction('start', '${work.id}'); closeModal();"><i class="ti ti-player-play"></i>Начать работу</button>`;
+    }
+
+    const foot = `<button class="btn-small" onclick="closeModal()">Закрыть</button><div style="display:flex; gap: 8px;">${footActions}</div>`;
+
+    openModal({ eyebrow: 'Работа', title: work.title, body, foot });
+  }
+
+  // ===== TOAST =====
+  let toastTimer;
+  function toast(text, icon = 'ti-check', kind = '') {
+    const t = document.getElementById('toast');
+    document.getElementById('toast-text').textContent = text;
+    t.querySelector('i').className = `ti ${icon}`;
+    t.className = 'toast show' + (kind ? ' ' + kind : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+  window.toast = toast;
+  window.closeModal = closeModal;
+  window.handleWorkAction = handleWorkAction;
+  window.openPdfModal = openPdfModal;
+
+  // ===== FILTER CHIPS =====
+  document.getElementById('filter-bar').addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-chip');
+    if (!btn) return;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    state.filter = btn.dataset.filter;
+    // when filtering, auto-expand all sections that have matching works
+    if (state.filter !== 'all') {
+      SECTIONS.forEach(s => {
+        if (s.works.some(w => w.status === state.filter)) state.openSections.add(s.id);
+      });
+    }
+    renderAll();
+  });
+
+  // ===== EXPAND/COLLAPSE ALL =====
+  document.getElementById('btn-collapse-all').addEventListener('click', () => {
+    state.openSections.clear();
+    state.openWorks.clear();
+    renderAll();
+    toast('Все разделы свёрнуты', 'ti-arrows-minimize');
+  });
+  document.getElementById('btn-expand-all').addEventListener('click', () => {
+    SECTIONS.forEach(s => state.openSections.add(s.id));
+    renderAll();
+    toast('Все разделы развёрнуты', 'ti-arrows-maximize');
+  });
+
+  // initial render
+  renderAll();
+</script>
+</body>
+</html>
